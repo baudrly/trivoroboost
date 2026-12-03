@@ -1,261 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Voronoi Hi-C Binning</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="favicon.ico">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trivoroboost: adaptive Voronoi binning of contact maps</title>
+  <meta name="description" content="Bin Hi-C contact maps, alone or in pairs, on adaptive Voronoi cells. Runs entirely in your browser.">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="app-container">
-        <aside id="sidebar">
-            <div class="logo">
-                <h1>Trivoroboost</h1>
-            </div>
-            <nav>
-                <button class="nav-btn active" data-panel="panel-input">Input Data</button>
-                <button class="nav-btn" data-panel="panel-processing">Processing</button>
-                <button class="nav-btn" data-panel="panel-visualization">Visualization</button>
-                <button class="nav-btn" data-panel="panel-voroserp">Voroserp Binning</button>
-            </nav>
-            <img src="favicon.ico" height="35%" width="100%" />
-            <button id="processVisualizeButton" class="action-button">Process & Visualize</button>
-            <div id="statusMessages" class="status-bar">Ready.</div>
-        </aside>
-
-        <main id="main-content">
-            <div class="panel active-panel" id="panel-input">
-                <h2><span class="icon">📄</span>Input Data</h2>
-
-                <div class="form-group">
-                    <label for="dataSourceA">Matrix A Source:</label>
-                    <select id="dataSourceA">
-                        <option value="file">File Upload</option>
-                        <option value="url">From URL</option>
-                        <option value="demo">Demo File</option>
-                    </select>
-                </div>
-                <div id="matrixAFileUploadGroup" class="form-group data-source-group">
-                    <label for="matrixAFile">Matrix A (CSV/CSV.GZ):</label>
-                    <input type="file" id="matrixAFile" accept=".csv,.csv.gz,.gz">
-                </div>
-                <div id="matrixAUrlGroup" class="form-group data-source-group" style="display:none;">
-                    <label for="matrixAUrl">Matrix A URL (CSV/CSV.GZ):</label>
-                    <input type="url" id="matrixAUrl" placeholder="https://example.com/matrixA.csv.gz">
-                </div>
-                <div id="matrixADemoGroup" class="form-group data-source-group" style="display:none;">
-                    <label for="matrixADemo">Select Demo Matrix A:</label>
-                    <select id="matrixADemo"></select>
-                </div>
-                <div class="form-group checkbox-group">
-                    <input type="checkbox" id="matrixAIsGzipped">
-                    <label for="matrixAIsGzipped">Matrix A is Gzipped (auto-detect for .gz files)</label>
-                </div>
-
-                <hr class="input-divider">
-
-                <div class="form-group">
-                    <label for="dataSourceB">Matrix B Source: (Optional)</label>
-                    <select id="dataSourceB">
-                        <option value="file">File Upload</option>
-                        <option value="url">From URL</option>
-                        <option value="demo">Demo File</option>
-                        <option value="none" selected>None (Single Matrix Mode)</option>
-                    </select>
-                </div>
-                <div id="matrixBFileUploadGroup" class="form-group data-source-group">
-                    <label for="matrixBFile">Matrix B (CSV/CSV.GZ):</label>
-                    <input type="file" id="matrixBFile" accept=".csv,.csv.gz,.gz">
-                </div>
-                <div id="matrixBUrlGroup" class="form-group data-source-group" style="display:none;">
-                    <label for="matrixBUrl">Matrix B URL (CSV/CSV.GZ):</label>
-                    <input type="url" id="matrixBUrl" placeholder="https://example.com/matrixB.csv">
-                </div>
-                <div id="matrixBDemoGroup" class="form-group data-source-group" style="display:none;">
-                    <label for="matrixBDemo">Select Demo Matrix B:</label>
-                    <select id="matrixBDemo"></select>
-                </div>
-                 <div class="form-group checkbox-group">
-                    <input type="checkbox" id="matrixBIsGzipped">
-                    <label for="matrixBIsGzipped">Matrix B is Gzipped (auto-detect for .gz files)</label>
-                </div>
-
-
-                <hr class="input-divider">
-                <h3>Common Input Settings</h3>
-                <div class="form-group">
-                    <label for="format">Input Format (for selected source type):</label>
-                    <select id="format">
-                        <option value="dense">Dense Matrix</option>
-                        <option value="sparse_individual">Sparse Individual (row, col, val)</option>
-                        <option value="sparse_list_ab">Sparse List (row, col, valA, valB)</option>
-                    </select>
-                    <small>Applies to how the content of chosen files/URLs is interpreted.</small>
-                </div>
-                <div class="form-group">
-                    <label for="matrixDim">Matrix Dimension (N):</label>
-                    <input type="number" id="matrixDim" value="200" min="10">
-                    <small>Max row/col index + 1. Auto-detected for sparse if possible, otherwise used for canvas scaling.</small>
-                </div>
-                <div class="form-group checkbox-group">
-                    <input type="checkbox" id="isTriangular">
-                    <label for="isTriangular">Input is Upper/Lower Triangular</label>
-                    <small>Symmetrizes data if only one half of a symmetric matrix is provided.</small>
-                </div>
-            </div>
-
-            <!-- panel-processing, panel-visualization, panel-voroserp unchanged -->
-            <div class="panel" id="panel-processing">
-                <h2><span class="icon">⚙️</span>Initial Processing Options</h2>
-                <div class="form-group">
-                    <label for="logBase">Log Base for Ratio (if two matrices):</label>
-                    <select id="logBase">
-                        <option value="2">Log2</option>
-                        <option value="10">Log10</option>
-                        <option value="e">LogE (Natural)</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="pseudocount">Pseudocount (for Log Ratio & single matrix view):</label>
-                    <input type="number" id="pseudocount" value="1" min="0" step="0.1">
-                </div>
-                <div class="form-group">
-                    <label for="valueThreshold">Min Point Value Sum (A+B or A if single) Threshold:</label>
-                    <input type="number" id="valueThreshold" value="1" min="0">
-                    <small>Initial points below this are excluded before any binning.</small>
-                </div>
-                <div class="form-group">
-                    <label for="maxPoints">Max Points for Initial Delaunay/Voronoi:</label>
-                    <input type="number" id="maxPoints" value="10000" min="100" step="100">
-                    <small>Performance limit for initial viz. Highest sum points prioritized.</small>
-                </div>
-            </div>
-
-            <div class="panel" id="panel-visualization">
-                <h2><span class="icon">🎨</span>Visualization Options</h2>
-                 <div class="form-group">
-                    <h3>Maps to Display:</h3>
-                    <div class="checkbox-group multi-check">
-                        <input type="checkbox" id="displayInputA" checked><label for="displayInputA">Input A (Raw)</label>
-                        <input type="checkbox" id="displayInputB" checked><label for="displayInputB">Input B (Raw)</label>
-                        <input type="checkbox" id="displayNaiveLogRatio" checked><label for="displayNaiveLogRatio">Naive Log Ratio</label>
-                        <input type="checkbox" id="displayBinnedA" checked><label for="displayBinnedA">Binned A</label>
-                        <input type="checkbox" id="displayBinnedB" checked><label for="displayBinnedB">Binned B</label>
-                        <input type="checkbox" id="displayBinnedLogRatio" checked><label for="displayBinnedLogRatio">Binned Log Ratio</label>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label for="colormapLogRatio">Colormap (Log Ratio):</label>
-                    <select id="colormapLogRatio">
-                        <option value="seismic">Seismic (Blue-White-Red)</option>
-                        <option value="custom_pastelpentine">PastelPentine</option>
-                        <option value="viridis">Viridis (Sequential)</option>
-                        <option value="plasma">Plasma (Sequential)</option>
-                    </select>
-                </div>
-                 <div class="form-group">
-                    <label for="colormapSingle">Colormap (Single Matrix A/B):</label>
-                    <select id="colormapSingle">
-                        <option value="reds">Reds</option>
-                        <option value="blues">Blues</option>
-                        <option value="purples">Purples</option>
-                        <option value="viridis_single">Viridis</option>
-                        <option value="plasma_single">Plasma</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="colorMinLogRatio">Log Ratio Color Scale Min:</label>
-                    <input type="number" id="colorMinLogRatio" value="-2" step="0.1">
-                </div>
-                <div class="form-group">
-                    <label for="colorMaxLogRatio">Log Ratio Color Scale Max:</label>
-                    <input type="number" id="colorMaxLogRatio" value="2" step="0.1">
-                </div>
-                 <div class="form-group checkbox-group">
-                    <input type="checkbox" id="autoScaleSingleMatrix" checked>
-                    <label for="autoScaleSingleMatrix">Auto-scale Single Matrix Colors</label>
-                 </div>
-                 <div class="form-group">
-                    <label for="colorMinSingle">Single Matrix Min (if not auto):</label>
-                    <input type="number" id="colorMinSingle" value="0" step="1">
-                </div>
-                <div class="form-group">
-                    <label for="colorMaxSingle">Single Matrix Max (if not auto):</label>
-                    <input type="number" id="colorMaxSingle" value="100" step="1">
-                </div>
-                <div class="form-group checkbox-group">
-                    <input type="checkbox" id="showDelaunay" checked>
-                    <label for="showDelaunay">Show Delaunay Triangulation Overlay</label>
-                </div>
-                <div class="form-group checkbox-group">
-                    <input type="checkbox" id="showVoronoiEdges">
-                    <label for="showVoronoiEdges">Show Voronoi Cell Edges Overlay</label>
-                </div>
-                 <div class="form-group checkbox-group">
-                    <input type="checkbox" id="showPoints">
-                    <label for="showPoints">Show Points Overlay</label>
-                </div>
-                <div class="form-group">
-                    <label for="pointSize">Point Overlay Size:</label>
-                    <input type="number" id="pointSize" value="1.0" min="0.1" step="0.1">
-                </div>
-                <div class="form-group">
-                    <label for="canvasSize">Canvas Size (px per map):</label>
-                    <input type="number" id="canvasSize" value="400" min="200" step="50">
-                </div>
-            </div>
-            
-            <div class="panel" id="panel-voroserp">
-                <h2><span class="icon">🔬</span>Voronoi Iterative Binning</h2>
-                 <div class="form-group checkbox-group">
-                    <input type="checkbox" id="enableVoroserp">
-                    <label for="enableVoroserp">Enable Voronoi Binning</label>
-                    <small>This performs iterative merging. Can be computationally intensive.</small>
-                </div>
-                <div class="form-group">
-                    <label for="voroserpThresholdA">Binning Merge Threshold (Matrix A data):</label>
-                    <input type="number" id="voroserpThresholdA" value="20" min="1">
-                </div>
-                <div class="form-group">
-                    <label for="voroserpThresholdB">Binning Merge Threshold (Matrix B data):</label>
-                    <input type="number" id="voroserpThresholdB" value="20" min="1">
-                </div>
-                <div class="form-group">
-                    <label for="voroserpMaxIter">Max Iterations:</label>
-                    <input type="number" id="voroserpMaxIter" value="1000" min="10" step="100">
-                </div>
-                 <div class="form-group checkbox-group">
-                    <label for="runInWorker">Run Voronoi Binning in Web Worker:</label>
-                    <input type="checkbox" id="runInWorker" checked>
-                    <small>Recommended for smoother UI.</small>
-                </div>
-                <div id="voroserpProgressA" class="progress-bar-container" style="display:none;">
-                    <div class="progress-bar-label">Binned A: <span id="voroserpIterCountA">0</span> iter (<span id="voroserpMergedCountA">0</span> merged)</div>
-                    <div class="progress-bar"><div id="voroserpProgressBarFillA" style="width: 0%;"></div></div>
-                </div>
-                 <div id="voroserpProgressB" class="progress-bar-container" style="display:none;">
-                    <div class="progress-bar-label">Binned B: <span id="voroserpIterCountB">0</span> iter (<span id="voroserpMergedCountB">0</span> merged)</div>
-                    <div class="progress-bar"><div id="voroserpProgressBarFillB" style="width: 0%;"></div></div>
-                </div>
-            </div>
-
-
-            <div id="visualization-output-area">
-                <!-- Canvases will be dynamically added here -->
-            </div>
-        </main>
+  <header class="bar">
+    <img src="assets/logo.png" alt="" width="40" height="40">
+    <div>
+      <h1>Trivoroboost</h1>
+      <p>Adaptive Voronoi binning of contact maps</p>
     </div>
+    <p id="status" class="status" role="status">Loading the demo pair</p>
+    <a href="https://github.com/baudrly/trivoroboost">Source code</a>
+  </header>
+  <progress id="progress" value="0" max="1" aria-label="Binning progress"></progress>
 
-    <script src="https://d3js.org/d3.v7.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script> <!-- Pako for Gzip -->
-    <script src="utils.js"></script>
-    <script src="parser.js"></script>
-    <script src="dataProcessor.js"></script>
-    <script src="voroserp.js"></script> 
-    <script src="visualizer.js"></script>
-    <script src="main.js"></script>
+  <div class="layout">
+    <aside class="rail">
+      <section>
+        <h2>Data</h2>
+        <label>Source
+          <select id="source">
+            <option value="demo">Demo pair (216 × 216)</option>
+            <option value="synthetic">Synthetic pair with known truth</option>
+            <option value="files">Your files</option>
+            <option value="url">From URLs</option>
+          </select>
+        </label>
+        <div data-source="synthetic" hidden>
+          <label>Matrix size <input id="synthSize" type="number" min="40" max="1200" step="20" value="300"></label>
+          <label>Contacts per map <input id="synthDepth" type="number" min="1000" step="1000" value="300000"></label>
+          <label>Data seed <input id="synthSeed" type="number" min="0" step="1" value="1"></label>
+        </div>
+        <div data-source="files" hidden>
+          <label>One map, or two to compare
+            <input id="files" type="file" multiple accept=".csv,.tsv,.txt,.gz,.mat,.coo">
+          </label>
+          <p class="hint">Dense matrices or sparse “row col value” tables, gzipped or not. You can also drop files anywhere on this page. Nothing leaves your computer.</p>
+        </div>
+        <div data-source="url" hidden>
+          <label>Map A <input id="urlA" type="url" placeholder="https://…/A.csv.gz"></label>
+          <label>Map B (optional) <input id="urlB" type="url" placeholder="https://…/B.csv.gz"></label>
+          <button id="loadUrl" type="button">Load URLs</button>
+        </div>
+        <label>Symmetry
+          <select id="symmetric">
+            <option value="auto">Detect</option>
+            <option value="yes">Symmetric: use the upper triangle</option>
+            <option value="no">Not symmetric</option>
+          </select>
+        </label>
+      </section>
+
+      <section>
+        <h2>Binning</h2>
+        <label>Grow bins until
+          <select id="criterion">
+            <option value="count">each map has enough contacts</option>
+            <option value="se">the standard error is small enough</option>
+          </select>
+        </label>
+        <label><span id="thresholdLabel">Minimum contacts per bin</span>
+          <input id="threshold" type="number" min="0" step="1" value="20">
+        </label>
+        <label>Merge each weak bin with
+          <select id="policy">
+            <option value="random">a random neighbour</option>
+            <option value="distance">a random neighbour, nearer ones favoured</option>
+            <option value="nearest">its nearest neighbour</option>
+            <option value="weakest">its weakest neighbour</option>
+          </select>
+        </label>
+        <label>Realisations to average <input id="runs" type="number" min="1" max="500" step="1" value="20"></label>
+        <label>Seed <input id="seed" type="number" min="0" step="1" value="0"></label>
+      </section>
+
+      <section>
+        <h2>Display</h2>
+        <fieldset id="visible"><legend>Maps</legend></fieldset>
+        <label>Ratio colour range (± log₂) <input id="range" type="number" min="0.1" step="0.1" value="1.5"></label>
+        <label>Ratio colours <select id="diverging"></select></label>
+        <label>Count colours <select id="sequential"></select></label>
+        <fieldset><legend>Overlays</legend>
+          <label class="check"><input id="edges" type="checkbox"> Bin outlines</label>
+          <label class="check"><input id="mesh" type="checkbox"> Delaunay triangulation</label>
+          <label class="check"><input id="points" type="checkbox"> Non-empty pixels</label>
+        </fieldset>
+        <label>3D elevation shows
+          <select id="elevation">
+            <option value="density">contact density (log scale)</option>
+            <option value="map">the map's own values</option>
+          </select>
+        </label>
+        <label>3D relief <input id="relief" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+      </section>
+
+      <section>
+        <h2>Export</h2>
+        <button id="saveBins" type="button">Save bins table (.tsv)</button>
+        <button id="saveMatrix" type="button">Save 3D map as matrix (.csv)</button>
+      </section>
+    </aside>
+
+    <main>
+      <section class="stage" aria-label="3D view">
+        <canvas id="terrain"></canvas>
+        <p class="stage-caption"><strong id="stageTitle"></strong><span>Drag to turn, scroll to zoom. Pick another map with its 3D button.</span></p>
+      </section>
+      <section class="readout" aria-label="Summary">
+        <dl id="stats"></dl>
+        <figure>
+          <canvas id="histogram" width="560" height="220"></canvas>
+          <figcaption>Bins by area, in pixels, for one realisation</figcaption>
+        </figure>
+        <dl id="probe"><div><dt>Under the cursor</dt><dd>Point at a map</dd></div></dl>
+      </section>
+      <section id="maps" class="maps" aria-label="Maps"></section>
+    </main>
+  </div>
+  <script type="module" src="src/app/main.js"></script>
 </body>
 </html>
