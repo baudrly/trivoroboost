@@ -1,7 +1,7 @@
 name: test
 on: [push, pull_request]
 jobs:
-  test:
+  javascript:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -9,3 +9,33 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --manifest-path rust/Cargo.toml --check
+      - run: cargo clippy --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+      - run: cargo test --manifest-path rust/Cargo.toml --release
+
+  python-and-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install maturin pytest scipy pandas cooler hictkpy pyarrow matplotlib
+      - run: maturin build --release -o dist
+        working-directory: python
+      - run: pip install python/dist/*.whl
+      - run: cd /tmp && pytest $GITHUB_WORKSPACE/python/tests
+      - run: python pipelines/run.py --group smoke --out smoke-results
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-results
+          path: smoke-results

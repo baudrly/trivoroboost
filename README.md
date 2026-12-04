@@ -15,8 +15,12 @@ It handles a single map (adaptive density estimate) or a pair (log₂ ratio, wit
 | | |
 |---|---|
 | Web app | Drop one or two matrices, tune the threshold, and compare linked maps. A WebGL view drapes any map over the contact-density landscape. |
-| Command line | `trivoroboost A.csv B.csv -o out` writes a table of bins and, with `-d`, dense matrices. |
-| Library | Dependency-free ES modules (`src/core`) that run in browsers, workers and Node 20+. |
+| Rust | A fast command-line tool and library that reads `.cool`, `.mcool`, `.hic` (also over HTTP), `.pairs`, `.bg2`, HiC-Pro, text and `.npy`. See [rust/](rust/README.md). |
+| Python | `import trivoroboost`: the Rust engine with NumPy, SciPy and pandas in and out. See [python/](python/README.md). |
+| JavaScript | Dependency-free ES modules (`src/core`) and a Node command line; what the web app runs. |
+| Pipelines | One command from public Hi-C data to a report, over a dozen published conditions. See [pipelines/](pipelines/README.md). |
+
+The three implementations share the algorithm, the options and the random number generator. Their partitions differ in detail, because the Delaunay libraries break ties between equally valid triangulations differently, so results agree statistically rather than bit for bit.
 
 ## Quick start
 
@@ -24,9 +28,22 @@ It handles a single map (adaptive density estimate) or a pair (log₂ ratio, wit
 git clone https://github.com/baudrly/trivoroboost && cd trivoroboost
 
 npm run serve                      # web app at http://localhost:8000
-npm test                           # unit tests (no install step needed)
-
+npm test                           # JavaScript unit tests (no install step needed)
 node bin/trivoroboost.js demos/A.csv demos/B.csv -t 20 -r 20 -d -o demo
+
+cargo build --release --manifest-path rust/Cargo.toml
+rust/target/release/trivoroboost control.mcool treated.hic -b 10000 -g chr2L:5,000,001-10,000,000 -d -o out
+
+pip install ./python                 # builds the Rust engine; needs a Rust toolchain
+python pipelines/run.py --group smoke
+```
+
+```python
+import trivoroboost as tvb
+
+contacts = tvb.load("control.mcool", "treated.hic", resolution=10_000, region="chr2L:5,000,001-10,000,000")
+result = tvb.bin(contacts, threshold=20, runs=20)
+ratio = result.raster(result.log2_ratio)                 # 2-D array, defined on every pixel
 ```
 
 ```js
@@ -39,7 +56,7 @@ const map = result.raster(result.logRatio);              // Float32Array, n × n
 
 ## Input
 
-Dense matrices or sparse `row col value` tables, separated by commas, tabs, semicolons or spaces, gzipped or not. The format is detected. Also accepted: a four-column `row col valueA valueB` table for a pair, and sparse tables that start with a `rows cols nnz` line (hicstuff/GRAAL). Header and comment lines are skipped.
+The Rust and Python versions read the standard Hi-C formats and can extract a region at a chosen resolution; the [Rust README](rust/README.md) lists them. The web app and the JavaScript command line take text: dense matrices or sparse `row col value` tables, separated by commas, tabs, semicolons or spaces, gzipped or not. The format is detected. Also accepted: a four-column `row col valueA valueB` table for a pair, and sparse tables that start with a `rows cols nnz` line (hicstuff/GRAAL). Header and comment lines are skipped.
 
 Symmetric maps are detected and folded onto their upper triangle, whether you supply the full matrix or one triangle. Rectangular (inter-chromosomal) maps work too.
 
@@ -55,6 +72,8 @@ Thresholds are expressed in contacts, so give raw counts rather than balanced or
 | Realisations | `-r` | 20 | Random runs to average. |
 | Seed | `-s` | 0 | Results are reproducible for a given seed, whatever the number of threads. |
 | Threads | `-j` | all cores | Realisations are spread over workers. |
+
+The Rust and Python versions add the bin size (`-b`), the region (`-g`, `--region2`), the HiC-Pro bin table (`--bins`) and `--list`.
 
 ## Output
 
@@ -80,9 +99,13 @@ Measured on two cores of a 2.1 GHz Xeon, Node 22, single thread unless noted (`n
 | 409 thousand (1024²) | 0.30 s | 0.29 s |
 | 3.4 million (3072²) | 3.2 s | 5.8 s |
 
-The 216 × 216 demonstration pair takes 0.8 s end to end for 20 realisations from the command line.
+The 216 × 216 demonstration pair takes 0.8 s end to end for 20 realisations from the JavaScript command line and 0.08 s from the Rust one. A 1024 × 1024 pair with 20 realisations takes 8.3 s in JavaScript and 2.8 s in Rust on the same two cores. At 3.4 million pixels the Rust version needs 2.9 s of set-up and about 4.2 s per realisation on one thread; agglomeration is bound by memory access, so the gain over JavaScript shrinks as maps grow.
 
 On synthetic pairs with a known differential signal (`bench/synth.js`), the binned log₂ ratio has a root-mean-square error of 0.19 to 0.25 across a 250-fold range of sequencing depth, the same as Serpentine (0.20 to 0.25), against 0.38 to 0.86 for the pixel-wise ratio. A fixed bin size chosen with hindsight can do better at high depth; adaptive binning removes the need to choose one.
+
+## New in 1.1
+
+A Rust implementation with readers for the standard Hi-C formats, Python bindings to it, and pipelines that run published data sets from download to report.
 
 ## What changed in 1.0
 
@@ -103,9 +126,12 @@ Version 0.1.0 was a prototype. This release is a rewrite.
 index.html, style.css   web app shell
 src/core/               the library: parsing, graph, agglomeration, raster, statistics, worker pool
 src/app/                web app: 2D map grid, WebGL terrain, colormaps, file handling
-bin/trivoroboost.js     command-line tool
+bin/trivoroboost.js     JavaScript command-line tool
+rust/                   Rust library and command-line tool, with the format readers
+python/                 Python package (bindings to the Rust library) and its tests
+pipelines/              public data sets and the download-to-report script
 bench/                  synthetic data with known truth, timing
-test/                   unit tests (node --test)
+test/                   JavaScript unit tests (node --test)
 vendor/delaunator.js    Delaunay triangulation (ISC licence, Mapbox)
 demos/                  a 216 × 216 pair
 ```

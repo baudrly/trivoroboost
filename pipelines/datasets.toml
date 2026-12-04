@@ -1,0 +1,173 @@
+# Public Hi-C data sets for pipelines/run.py.
+#
+# Each table is one comparison (maps `a` and `b`) or one single map (`a` only).
+#   access = "range"     .hic read in place over HTTP range requests: only the blocks of the region travel
+#   access = "download"  fetched once into the cache and checked against `md5` when given
+#   access = "local"     a path relative to the repository root
+# `region` is "chrom:start-end" or a chromosome name. `window` (base pairs) cuts a window one third
+# of the way along that chromosome, or along the largest one when no region is named. With neither
+# key the whole genome is binned.
+# Chromosome names are matched with or without a "chr" prefix. If `resolution` is not stored in both
+# files, the next coarser one they share is used.
+#
+# The remote URLs come from two public registries: the Juicebox map list (Aiden lab, hicfiles.json)
+# and the cooltools test-data index (Open2C, external_test_files.tsv).
+
+# ---------------------------------------------------------------------------------------- smoke
+# Small inputs hosted on GitHub or shipped here; they exercise every stage in under a minute.
+
+[demo-pair]
+group = "smoke"
+title = "Demonstration pair shipped with the repository"
+biology = "Two 216 x 216 symmetric maps in plain text; the pair used throughout the documentation."
+a = { label = "A", path = "demos/A.csv", access = "local" }
+b = { label = "B", path = "demos/B.csv", access = "local" }
+
+[chr22-remote-hic]
+group = "smoke"
+title = "A sparse human chromosome 22 map, read remotely"
+biology = "The .hic test file of the hic-straw project (hg19), read by HTTP range requests. A single map: adaptive density estimate."
+a = { label = "chr22", url = "https://raw.githubusercontent.com/igvteam/hic-straw/master/test/data/test_chr22.hic", access = "range" }
+resolution = 100000
+region = "chr22:17,000,001-51,000,000"
+threshold = 10
+
+[gm12878-genome-cool]
+group = "smoke"
+title = "GM12878 whole genome at 2 Mb"
+biology = "The .cool test file of the cooler project (human lymphoblastoid cells, MboI, hg19), all chromosomes side by side."
+a = { label = "GM12878", url = "https://raw.githubusercontent.com/open2c/cooler/master/tests/data/hg19.GM12878-MboI.matrix.2000kb.cool", access = "download", md5 = "9a9e45c6291ee8a03324ede316a2b0e9" }
+
+# --------------------------------------------------------------------------------------- public
+# Published experiments. Regions are a few megabases so that a laptop finishes each in seconds to
+# minutes; change `region`, `window` or `resolution` freely.
+
+[cohesin-loss-hct116]
+group = "public"
+title = "Cohesin degradation in human HCT-116 cells"
+biology = "RAD21 fused to an auxin-inducible degron is destroyed within hours. Loop domains vanish across the genome while compartments persist."
+citation = "Rao et al., Cell 2017"
+assembly = "hg19"
+a = { label = "untreated", url = "https://hicfiles.s3.amazonaws.com/hiseq/degron/untreated/unsynchronized/combined.hic", access = "range" }
+b = { label = "auxin, 6 h", url = "https://hicfiles.s3.amazonaws.com/hiseq/degron/treated_6hr/unsynchronized/combined.hic", access = "range" }
+resolution = 10000
+region = "chr8:132,000,001-136,000,000"
+
+[cohesin-recovery-hct116]
+group = "public"
+title = "Loops re-forming after auxin withdrawal"
+biology = "The same degron cells three hours after auxin is washed out, against cells still depleted: cohesin returns and loops reappear."
+citation = "Rao et al., Cell 2017"
+assembly = "hg19"
+a = { label = "withdrawn, 180 min", url = "https://hicfiles.s3.amazonaws.com/hiseq/degron/time_course/deep/180min_withdraw_combined.hic", access = "range" }
+b = { label = "auxin, 6 h", url = "https://hicfiles.s3.amazonaws.com/hiseq/degron/treated_6hr/unsynchronized/combined.hic", access = "range" }
+resolution = 10000
+region = "chr8:132,000,001-136,000,000"
+
+[cell-identity-gm12878-k562]
+group = "public"
+title = "Two human cell types around the beta-globin locus"
+biology = "Lymphoblastoid GM12878 against erythroleukaemia K562, in a window around the beta-globin genes (near 5.25 Mb of chromosome 11 in hg19), which are active in K562."
+citation = "Rao, Huntley et al., Cell 2014"
+assembly = "hg19"
+a = { label = "GM12878", url = "https://hicfiles.s3.amazonaws.com/hiseq/gm12878/in-situ/combined.hic", access = "range" }
+b = { label = "K562", url = "https://hicfiles.s3.amazonaws.com/hiseq/k562/in-situ/combined.hic", access = "range" }
+resolution = 10000
+region = "chr11:3,500,001-7,500,000"
+
+[wapl-knockout-hap1]
+group = "public"
+title = "Loss of the cohesin release factor WAPL in HAP1 cells"
+biology = "Without WAPL, cohesin stays on chromatin longer and loops extend further."
+citation = "Haarhuis et al., Cell 2017"
+a = { label = "wild type", url = "https://hicfiles.s3.amazonaws.com/external/wapl_hic/WT.hic", access = "range" }
+b = { label = "WAPL knockout", url = "https://hicfiles.s3.amazonaws.com/external/wapl_hic/WaplKO_3.3.hic", access = "range" }
+resolution = 25000
+window = 12000000
+
+[scc4-knockout-hap1]
+group = "public"
+title = "Loss of the cohesin loader subunit SCC4 in HAP1 cells"
+biology = "With cohesin loading impaired, loops and domains weaken."
+citation = "Haarhuis et al., Cell 2017"
+a = { label = "wild type", url = "https://hicfiles.s3.amazonaws.com/external/wapl_hic/WT.hic", access = "range" }
+b = { label = "SCC4 knockout", url = "https://hicfiles.s3.amazonaws.com/external/wapl_hic/SCC4KO.hic", access = "range" }
+resolution = 25000
+window = 12000000
+
+[dxz4-deletion-inactive-x]
+group = "public"
+title = "Deleting DXZ4 on the inactive X chromosome (RPE1 cells)"
+biology = "The inactive X folds into two superdomains hinged at the DXZ4 macrosatellite (near 115 Mb in hg19); deleting DXZ4 on that copy removes the boundary."
+citation = "Darrow, Huntley et al., PNAS 2016"
+assembly = "hg19"
+a = { label = "control", url = "https://hicfiles.s3.amazonaws.com/hiseq/rpe1/DarrowHuntley-2015/WT-combined.hic", access = "range" }
+b = { label = "DXZ4 deleted on Xi", url = "https://hicfiles.s3.amazonaws.com/hiseq/rpe1/DarrowHuntley-2015/del-Xi-combined.hic", access = "range" }
+resolution = 100000
+region = "chrX:95,000,001-135,000,000"
+
+[tnf-alpha-imr90]
+group = "public"
+title = "Human fibroblasts before and after TNF-alpha"
+biology = "A signalling response studied by Hi-C; the original analysis found that most enhancer-promoter contacts pre-exist the stimulus."
+citation = "Jin et al., Nature 2013"
+a = { label = "untreated", url = "https://hicfiles.s3.amazonaws.com/external/jin/imr90/combined.hic", access = "range" }
+b = { label = "TNF-alpha", url = "https://hicfiles.s3.amazonaws.com/external/jin/imr90-tnf-alpha/combined.hic", access = "range" }
+resolution = 25000
+window = 10000000
+
+[enzyme-control-kc167]
+group = "public"
+title = "One Drosophila cell line cut with two restriction enzymes"
+biology = "Kc167 cells digested with DpnII or HinfI. A technical comparison: the biology is the same, so differences reflect the protocol."
+citation = "Cubenas-Potts, Rowley et al., Nucleic Acids Research 2017"
+a = { label = "DpnII", url = "https://hicfiles.s3.amazonaws.com/external/rowley/Kc167_DpnII.hic", access = "range" }
+b = { label = "HinfI", url = "https://hicfiles.s3.amazonaws.com/external/rowley/Kc167_HinfI.hic", access = "range" }
+resolution = 10000
+region = "chr2L"
+window = 4000000
+
+[differentiation-hff-hesc]
+group = "public"
+title = "Human fibroblasts against embryonic stem cells (Micro-C)"
+biology = "Differentiated HFF cells and pluripotent H1 cells at nucleosome resolution; two chromosomes of each map."
+citation = "Krietenstein et al., Molecular Cell 2020 (cooltools test data)"
+assembly = "hg38"
+a = { label = "HFF", url = "https://osf.io/3h9js/download", filename = "test.mcool", access = "download", md5 = "e4a0fc25c8dc3d38e9065fd74c565dd1" }
+b = { label = "hESC", url = "https://osf.io/3kdyj/download", filename = "test_hESC.mcool", access = "download", md5 = "ac0e636605505fb76fac25fa08784d5b" }
+resolution = 10000
+region = "chr17"
+window = 4000000
+
+[cohesin-loss-mesc]
+group = "public"
+title = "Acute RAD21 degradation in mouse embryonic stem cells (Micro-C)"
+biology = "Cohesin is degraded with auxin (IAA) in a degron line; the untreated line is the control."
+citation = "Hsieh et al., Nature Genetics 2022 (cooltools test data)"
+assembly = "mm10"
+a = { label = "untreated", url = "https://osf.io/u75pd/download", filename = "dRAD21_UT.mm10.mapq_30.mcool", access = "download", md5 = "2ff91a7def1a9dd3e1f9b62d89d579a7" }
+b = { label = "RAD21 degraded", url = "https://osf.io/5xaut/download", filename = "dRAD21_IAA.mm10.mapq_30.mcool", access = "download", md5 = "40087388c443aae19110fdf099738c06" }
+resolution = 10000
+window = 4000000
+
+[ctcf-loss-mesc]
+group = "public"
+title = "Acute CTCF degradation in mouse embryonic stem cells (Micro-C)"
+biology = "CTCF is degraded with auxin. The control here is the untreated RAD21-degron line, the only untreated map in the cooltools index, so line-to-line differences are included."
+citation = "Hsieh et al., Nature Genetics 2022 (cooltools test data)"
+assembly = "mm10"
+a = { label = "untreated (RAD21-degron line)", url = "https://osf.io/u75pd/download", filename = "dRAD21_UT.mm10.mapq_30.mcool", access = "download", md5 = "2ff91a7def1a9dd3e1f9b62d89d579a7" }
+b = { label = "CTCF degraded", url = "https://osf.io/xwy9j/download", filename = "dCTCF_IAA.mm10.mapq_30.mcool", access = "download", md5 = "33ec02cafa9f1f31d2cbba227cf38cc6" }
+resolution = 10000
+window = 4000000
+
+[wapl-loss-mesc]
+group = "public"
+title = "Acute WAPL degradation in mouse embryonic stem cells (Micro-C)"
+biology = "WAPL is degraded with auxin. Same caveat as above: the control is the untreated RAD21-degron line."
+citation = "Hsieh et al., Nature Genetics 2022 (cooltools test data)"
+assembly = "mm10"
+a = { label = "untreated (RAD21-degron line)", url = "https://osf.io/u75pd/download", filename = "dRAD21_UT.mm10.mapq_30.mcool", access = "download", md5 = "2ff91a7def1a9dd3e1f9b62d89d579a7" }
+b = { label = "WAPL degraded", url = "https://osf.io/fk74t/download", filename = "dWAPL_IAA.mm10.mapq_30.mcool", access = "download", md5 = "11088c9a6d10826a23a69807fc296005" }
+resolution = 10000
+window = 4000000

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "trivoroboost"
+version = "1.1.0"
+description = "Adaptive binning of Hi-C contact maps on the Delaunay graph of their non-empty pixels"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22"]
+keywords = ["hi-c", "voronoi", "delaunay", "binning", "bioinformatics"]
+
+[project.optional-dependencies]
+test = ["pytest", "scipy", "pandas", "cooler", "hictkpy", "pyarrow"]
+
+[project.scripts]
+trivoroboost = "trivoroboost.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/baudrly/trivoroboost"
+
+[tool.maturin]
+manifest-path = "../rust/Cargo.toml"
+features = ["python"]
+module-name = "trivoroboost._core"
+python-source = "."
+bindings = "pyo3"

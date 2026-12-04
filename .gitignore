@@ -1,3 +1,8 @@
 node_modules/
+target/
+__pycache__/
+.pytest_cache/
+*.so
 *.bins.tsv
+trivoroboost-results/
 .DS_Store

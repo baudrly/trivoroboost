@@ -1,0 +1,30 @@
+[package]
+name = "trivoroboost"
+version = "1.1.0"
+edition = "2024"
+description = "Adaptive binning of Hi-C contact maps on the Delaunay graph of their non-empty pixels"
+repository = "https://github.com/baudrly/trivoroboost"
+readme = "README.md"
+keywords = ["hi-c", "voronoi", "delaunay", "binning", "bioinformatics"]
+categories = ["science", "command-line-utilities"]
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[features]
+python = ["dep:pyo3", "dep:numpy"]
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+delaunator = "1.1.0"
+flate2 = "1.1.11"
+hdf5-reader = "0.13.0"
+memmap2 = "0.9.12"
+numpy = { version = "0.30.0", optional = true }
+pyo3 = { version = "0.30.1", features = ["extension-module", "abi3-py39"], optional = true }
+rayon = "1.12.0"
+ureq = { version = "3.5.2", features = ["platform-verifier"] }
